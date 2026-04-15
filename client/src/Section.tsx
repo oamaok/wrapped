@@ -11,7 +11,7 @@ type Props = {
 const Section: FC<Props> = ({ children, class: className, theme }) => {
   return (
     <section class={[className, styles[theme], styles.section]}>
-      {children}
+      <div class={styles.content}>{children}</div>
     </section>
   )
 }

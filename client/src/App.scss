@@ -1,3 +1,41 @@
+* {
+  padding: 0;
+  margin: 0;
+  outline: none;
+  border: none;
+  box-sizing: border-box;
+  font-weight: 300;
+}
+
+ul {
+  padding-left: 1.5em;
+}
+
+html,
+body {
+  font-family: Quicksand;
+}
+
+:global(#background) {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  right: 0;
+}
+
+main {
+  height: 100%;
+  width: 100%;
+  position: relative;
+  color: var(--palette-5);
+}
+
+h1,
+h2 {
+  font-family: Quicksand;
+}
+
 .stats {
   display: flex;
   flex-direction: row;

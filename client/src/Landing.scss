@@ -5,36 +5,28 @@
   display: flex;
   justify-content: center;
   align-items: center;
-
   h1 {
-    :nth-child(1) {
-      font-size: 80px;
-      text-shadow:
-        6px 6px 0 var(--palette-1),
-        12px 12px 0 var(--palette-2),
-        18px 18px 0 var(--palette-3);
-    }
-
-    :nth-child(2) {
-      font-size: 120px;
-      text-shadow:
-        10px 10px 0 var(--palette-1),
-        20px 20px 0 var(--palette-2),
-        30px 30px 0 var(--palette-3);
-    }
-
-    :nth-child(3) {
-      font-size: 40px;
-      text-shadow:
-        4px 4px 0 var(--palette-3),
-        8px 8px 0 var(--palette-2),
-        12px 12px 0 var(--palette-5);
-    }
-
+    margin: 0 auto;
     display: block;
-    font-weight: 700;
     position: absolute;
-    font-family: 'Dela Gothic One', sans-serif;
-    color: var(--palette-0);
+    font-size: 128px;
+    
+    :last-child {
+      text-align: right;
+    }
+  }
+
+  h1.title {
+    background: linear-gradient(to right, #ff00ff, #ffff00);
+    background-clip: text;
+    color: transparent;
+    display: inline-block;
+    width: fit-content;
+    opacity: 0.8;
+  }
+
+  h1.shadow {
+    color: transparent;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.7);
   }
 }

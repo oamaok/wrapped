@@ -2,7 +2,7 @@ import * as fs from 'fs'
 import pg, { QueryResultRow } from 'pg'
 import sts from 'sql-template-strings'
 
-const db = new pg.Pool({
+export const db = new pg.Pool({
   connectionString: 'postgres://localhost/wrapped',
 })
 

@@ -1,23 +1,78 @@
+:root {
+  --section-border-radius: 32px;
+  --section-border-width: 1px;
+  --section-corner-extension: 32px;
+
+  --top-corner-color: rgba(255, 255, 255, 0.6);
+  --middle-corner-color: rgba(255, 255, 255, 0.2);
+  --bottom-corner-color: rgba(0, 0, 0, 0.4);
+}
+
 .section {
-  padding: 24px;
-  min-width: 400px;
-  margin: 32px;
-  float: left;
-  border-radius: 48px;
+  display: flex;
+  color: #fff;
+  margin: 0 auto;
+  width: 800px;
+  height: 500px;
+  backdrop-filter: blur(80px);
+  border-radius: var(--section-border-radius);
+  position: relative;
+  background: rgba(50, 50, 90, 0.1);
+  box-shadow: 0 4px 40px rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-.primary {
-  background: var(--palette-4);
-  box-shadow:
-    10px 10px 0 var(--palette-3),
-    20px 20px 0 var(--palette-2),
-    30px 30px 0 var(--palette-5);
+/*
+.section > div:nth-child(1),
+.section > div:nth-child(2),
+.section > div:nth-child(3),
+.section > div:nth-child(4) {
+  border-style: solid;
+  border-width: 0;
+  border-color: #ffffff;
+  position: absolute;
+  width: calc(var(--section-border-radius) + var(--section-corner-extension));
+  height: calc(var(--section-border-radius) + var(--section-corner-extension));
 }
 
-.secondary {
-  background: var(--palette-0);
-  box-shadow:
-    10px 10px 0 var(--palette-1),
-    20px 20px 0 var(--palette-2),
-    30px 30px 0 var(--palette-3);
+
+.section > div:nth-child(1) {
+  top: -1px;
+  left: -1px;
+  border-color: #00ffff;
+  border-top-width: var(--section-border-width);
+  border-left-width: var(--section-border-width);
+  border-top-left-radius: var(--section-border-radius);
+}
+
+.section > div:nth-child(2) {
+  top: -1px;
+  right: -1px;
+  border-color: #ffff00;
+  border-top-width: var(--section-border-width);
+  border-right-width: var(--section-border-width);
+  border-top-right-radius: var(--section-border-radius);
+}
+
+.section > div:nth-child(3) {
+  bottom: -1px;
+  left: -1px;
+  border-color: #ffff00;
+  border-bottom-width: var(--section-border-width);
+  border-left-width: var(--section-border-width);
+  border-bottom-left-radius: var(--section-border-radius);
+}
+
+.section > div:nth-child(4) {
+  bottom: -1px;
+  right: -1px;
+  border-color: #ff00ff;
+  border-bottom-width: var(--section-border-width);
+  border-right-width: var(--section-border-width);
+  border-bottom-right-radius: var(--section-border-radius);
+}
+*/
+
+.content {
+  padding: 32px;
 }

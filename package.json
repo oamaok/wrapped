@@ -27,6 +27,7 @@
     "postcss": "^8.4.48",
     "postcss-modules": "^6.0.0",
     "prettier": "^3.3.3",
+    "simplex-noise": "^4.0.3",
     "sql-template-strings": "^2.2.2",
     "ts-node": "^10.9.2",
     "typescript": "^5.3.3"

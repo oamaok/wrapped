@@ -1,179 +1,106 @@
-import { getPaletteColor } from './colors'
+import { createNoise2D } from 'simplex-noise'
 
 const backgroundCanvas = document.querySelector(
   '#background'
 ) as HTMLCanvasElement
 
-window.addEventListener('resize', () => {
-  backgroundCanvas.setAttribute('width', `${window.innerWidth * 2}px`)
-  backgroundCanvas.setAttribute('height', `${window.innerHeight * 2}px`)
+const context = backgroundCanvas.getContext('2d')!
+let scale = Math.min(window.innerHeight, window.innerWidth)
 
-  // TODO: Properly reinstanciate stuff
-})
-
-function loadShader(gl: WebGLRenderingContext, type: number, src: string) {
-  const shader = gl.createShader(type)!
-
-  gl.shaderSource(shader, src)
-  gl.compileShader(shader)
-
-  return shader
+const onResize = () => {
+  scale = Math.min(window.innerHeight, window.innerWidth)
+  backgroundCanvas.width = window.innerWidth
+  backgroundCanvas.height = window.innerHeight
 }
 
-function createShaderProgram(
-  gl: WebGLRenderingContext,
-  vertexSharedSource: string,
-  fragmentShaderSource: string
-) {
-  const vs = loadShader(gl, gl.VERTEX_SHADER, vertexSharedSource)
-  const fs = loadShader(gl, gl.FRAGMENT_SHADER, fragmentShaderSource)
+onResize()
 
-  const program = gl.createProgram()!
-  gl.attachShader(program, vs)
-  gl.attachShader(program, fs)
-  gl.linkProgram(program)
+window.addEventListener('resize', onResize)
 
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    const info = gl.getProgramInfoLog(program)
-    throw new Error(`Could not compile WebGL program. \n\n${info}`)
+const createSmoothNoiseInTime = (speed = 1.0) => {
+  const randomStart = Math.random() * 10000
+  const noise = createNoise2D()
+  return () => {
+    return (
+      noise(0, randomStart + performance.now() * 0.00001 * speed) * 0.5 + 0.5
+    )
   }
-
-  return program
 }
 
-function createBuffer(gl: WebGLRenderingContext, vertices: number[]) {
-  const buf = gl.createBuffer()
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf)
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW)
-  return buf
+const NUM_ENTITIES = 42
+const entities = Array(NUM_ENTITIES)
+  .fill(null)
+  .map((_, i) => ({
+    pos: {
+      x: createSmoothNoiseInTime(0.7),
+      y: (() => {
+        const noise = createSmoothNoiseInTime(0.7)
+        const offset = Math.random()
+        return () => noise() + offset
+      })(),
+    },
+
+    depth: 2 + Math.random() * 10,
+
+    colorShift: createSmoothNoiseInTime(),
+  }))
+
+const entitySizes = Array(NUM_ENTITIES / 2)
+  .fill(null)
+  .map(() => createSmoothNoiseInTime(3))
+
+const getEntitySize = (index: number) => {
+  return entitySizes[Math.floor(index / 2)]!()
 }
 
-const SCALE = 2
+const getSize = (x: number) => (0.2 + x * 3.2) * (80.0 + scale / 30)
 
-backgroundCanvas.setAttribute('width', `${window.innerWidth * 2}px`)
-backgroundCanvas.setAttribute('height', `${window.innerHeight * 2}px`)
+const render = () => {
+  context.globalCompositeOperation = 'source-over'
+  context.fillStyle = '#000'
+  context.fillRect(0, 0, window.innerWidth, window.innerHeight)
 
-const vertexShader = `
-  attribute vec4 vertex;
+  context.globalCompositeOperation = 'lighter'
 
-  void main() {
-    gl_Position = vertex;
+  let numEntities = NUM_ENTITIES
+  if (window.innerWidth < 1200) numEntities = 24
+  if (window.innerWidth < 800) numEntities = 20
+
+  const maxSize = getSize(1)
+  for (let i = 0; i < numEntities; i++) {
+    const entity = entities[i]!
+    const padding = -maxSize
+
+    const x = entity.pos.x() * (window.innerWidth - padding * 2) + padding
+    let y = entity.pos.y() * (window.innerHeight - padding * 2)
+    y -= document.documentElement.scrollTop / entity.depth
+    y %= window.innerHeight - padding * 2
+    y += window.innerHeight - padding * 2
+    y %= window.innerHeight - padding * 2
+    y += padding
+
+    const rawSize = getEntitySize(i)
+    const size = getSize(rawSize)
+
+    const color = i * 120 + (entity.colorShift() * 50 + 45)
+    const gradient = context.createRadialGradient(x, y, 0, x, y, size)
+    gradient.addColorStop(0, `hsl(${color} 100% 50% / ${0.8 * rawSize})`)
+    gradient.addColorStop(0.5, `hsl(${color} 100% 50% / 0.2)`)
+    gradient.addColorStop(0.7, `hsl(${color} 100% 50% / 0.1)`)
+    gradient.addColorStop(0.9, `hsl(${color} 100% 50% / 0.03)`)
+    gradient.addColorStop(1, `hsl(${color} 100% 50% / 0)`)
+
+    const path = context.beginPath()
+    context.arc(x, y, size, 0, Math.PI * 2)
+    context.fillStyle = gradient
+    context.fill()
   }
-`
-
-const fragmentShader = `
-#ifdef GL_ES
-precision mediump float;
-#endif
-
-uniform vec2 u_resolution;
-uniform float u_time;
-uniform vec3 color0;
-uniform vec3 color1;
-uniform vec3 color2;
-
-float metaball(vec2 a, vec2 b) {
-    return 1.0 / ((pow(b.x - a.x, 2.0) + pow(b.y - a.y, 2.0)));
 }
 
-// vec3 color0 = vec3(0.98039,0.66275,0.40784);
-// vec3 color1 = vec3(0.96078,0.86275,0.67451);
-// vec3 color2 = vec3(0.00784,0.51373,0.56863);
-
-#define NUM_BALLS 6
-
-// gl_FragCoord, gl_FragColor
-
-void main() {
-    
-    vec2 uv = gl_FragCoord.xy / u_resolution.xy;
-    float sum = 0.0;
-    
-    for (int i = 0; i < NUM_BALLS; i++) {
-        float j = float(i);
-        vec2 ball = vec2(
-            sin(u_time * 0.012 * cos(j) + j ) * 0.5 + 0.5,
-            cos(u_time * 0.012 * cos(j) * j + j ) * 0.5 + 0.5
-        );
-      sum += metaball(uv, ball);
-    }
-    
-    float threshold = 50.0;
-    
-    vec3 col = sum > threshold ? color0 : (sum > (threshold / 2.0) ? color1 : color2);
-
-    
-   gl_FragColor = vec4(col, 1.0);
-}
-`
-
-const gl = backgroundCanvas.getContext('webgl')!
-
-gl.clearColor(0.0, 0.0, 0.0, 1.0)
-
-const program = createShaderProgram(gl, vertexShader, fragmentShader)
-
-const vertexPosition = gl.getAttribLocation(program, 'vertex')
-
-const buf = createBuffer(gl, [-1.0, 3.0, 3.0, -1.0, -1.0, -1.0])
-
-gl.bindBuffer(gl.ARRAY_BUFFER, buf)
-gl.vertexAttribPointer(vertexPosition, 2, gl.FLOAT, false, 0, 0)
-gl.enableVertexAttribArray(vertexPosition)
-// Tell WebGL to use our program when drawing
-
-// Set the shader uniforms
-gl.useProgram(program)
-
-const timePosition = gl.getUniformLocation(program, 'u_time')
-const resolutionPosition = gl.getUniformLocation(program, 'u_resolution')
-const colorPositions = [
-  gl.getUniformLocation(program, 'color0'),
-  gl.getUniformLocation(program, 'color1'),
-  gl.getUniformLocation(program, 'color2'),
-]
+const update = () => {}
 
 const loop = () => {
-  gl.clear(gl.COLOR_BUFFER_BIT)
-  gl.uniform2f(
-    resolutionPosition,
-    window.innerWidth * 2,
-    window.innerHeight * 2
-  )
-  gl.uniform1f(
-    timePosition,
-    performance.now() / 1000 + 20 + document.documentElement.scrollTop / 40
-  )
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 3)
-
-  {
-    const color = getPaletteColor(3)
-    gl.uniform3f(
-      colorPositions[0]!,
-      color?.r ?? 0,
-      color?.g ?? 0,
-      color?.b ?? 0
-    )
-  }
-  {
-    const color = getPaletteColor(2)
-    gl.uniform3f(
-      colorPositions[1]!,
-      color?.r ?? 0,
-      color?.g ?? 0,
-      color?.b ?? 0
-    )
-  }
-  {
-    const color = getPaletteColor(1)
-    gl.uniform3f(
-      colorPositions[2]!,
-      color?.r ?? 0,
-      color?.g ?? 0,
-      color?.b ?? 0
-    )
-  }
-
+  render()
   requestAnimationFrame(loop)
 }
 
